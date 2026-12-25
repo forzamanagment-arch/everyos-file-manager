@@ -1,5 +1,8 @@
 package com.everyos.filemanager
 
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.pdf.PdfRenderer
@@ -97,6 +100,9 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun EveryOSApp(dark: Boolean, onThemeChange: (Boolean) -> Unit) {
+    val context = LocalContext.current
+    var permissionRefresh by remember { mutableIntStateOf(0) }
+    val hasAllFilesAccess = remember(permissionRefresh) { Environment.isExternalStorageManager() }
     val background = if (dark) DarkBackground else LightBackground
     val primary = if (dark) Color.White else Color(0xFF17171A)
     val secondary = if (dark) Color(0xFF98989F) else Color(0xFF777780)
@@ -239,7 +245,23 @@ private fun EveryOSApp(dark: Boolean, onThemeChange: (Boolean) -> Unit) {
                             onRefresh = { refreshKey++ },
                         )
                         Destination.Information -> InformationScreen(storageRoot, recentFiles, primary, secondary, ::openFile, ::navigateTo)
-                        Destination.Settings -> SettingsScreen(dark, viewMode, primary, secondary, onThemeChange) { viewMode = it }
+                        Destination.Settings -> SettingsScreen(
+                            dark = dark,
+                            viewMode = viewMode,
+                            primary = primary,
+                            secondary = secondary,
+                            hasAllFilesAccess = hasAllFilesAccess,
+                            onThemeChange = onThemeChange,
+                            onViewModeChange = { viewMode = it },
+                            onRequestAccess = {
+                                try {
+                                    context.startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:${context.packageName}")))
+                                } catch (_: Exception) {
+                                    context.startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
+                                }
+                            },
+                            onRefreshAccess = { permissionRefresh++ },
+                        )
                     }
                     Spacer(Modifier.weight(1f, fill = false))
                     val navItems = listOf(
@@ -690,8 +712,11 @@ private fun SettingsScreen(
     viewMode: ViewMode,
     primary: Color,
     secondary: Color,
+    hasAllFilesAccess: Boolean,
     onThemeChange: (Boolean) -> Unit,
     onViewModeChange: (ViewMode) -> Unit,
+    onRequestAccess: () -> Unit,
+    onRefreshAccess: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize().padding(horizontal = 14.dp)) {
         Text("Внешний вид", color = secondary, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 5.dp, top = 12.dp, bottom = 7.dp))
@@ -702,8 +727,21 @@ private fun SettingsScreen(
             SettingRow(if (viewMode == ViewMode.List) "list.bullet" else "square.grid.2x2", "Отображение файлов", "Можно переключать прямо на вкладке «Файлы»", primary, secondary, if (viewMode == ViewMode.List) "Список" else "Сетка")
         }
         Text("Доступ и безопасность", color = secondary, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 5.dp, top = 18.dp, bottom = 7.dp))
-        GlassSurface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
-            SettingRow("lock.shield", "Системные папки", "Вне общей памяти доступны только для чтения. Ограничения Android сохраняются.", primary, secondary)
+        GlassSurface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), onClick = onRequestAccess) {
+            SettingRow(
+                "folder.badge.gearshape",
+                "Доступ ко всем файлам",
+                if (hasAllFilesAccess) "Разрешение Android выдано" else "Нужно включить вручную в настройках Android",
+                primary,
+                secondary,
+                if (hasAllFilesAccess) "Вкл." else "Настроить",
+            )
+        }
+        GlassSurface(Modifier.fillMaxWidth().padding(top = 8.dp), shape = RoundedCornerShape(18.dp), onClick = onRefreshAccess) {
+            SettingRow("arrow.clockwise", "Проверить разрешение", "Обновить статус после возврата из настроек Android.", primary, secondary)
+        }
+        GlassSurface(Modifier.fillMaxWidth().padding(top = 8.dp), shape = RoundedCornerShape(18.dp)) {
+            SettingRow("lock.shield", "Системные папки", "Защищённые каталоги Android всё равно могут оставаться недоступны.", primary, secondary)
         }
         GlassSurface(Modifier.fillMaxWidth().padding(top = 8.dp), shape = RoundedCornerShape(18.dp)) {
             SettingRow("key.horizontal", "Shizuku", "Будет запрашиваться только при операции, которой не хватает обычного доступа.", primary, secondary)
