@@ -442,12 +442,12 @@ private fun FileBrowserScreen(
         Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 7.dp), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
             GlassAction("Создать", "plus", primary, Modifier.weight(1f), onClick = onCreateFile)
             GlassAction("Папка", "folder.badge.plus", primary, Modifier.weight(1f), enabled = writable, onClick = onCreateFolder)
-            GlassIconAction(if (viewMode == ViewMode.List) "square.grid.2x2" else "list.bullet", "Сменить вид", primary) {
+            GlassIconAction(if (viewMode == ViewMode.List) "square.grid.2x2" else "list.bullet", "Сменить вид", primary, onClick = {
                 onViewModeChange(if (viewMode == ViewMode.List) ViewMode.Grid else ViewMode.List)
-            }
-            GlassIconAction("arrow.up.arrow.down", "Сортировка: ${sortLabel(sortMode)}", primary) {
+            })
+            GlassIconAction("arrow.up.arrow.down", "Сортировка: ${sortLabel(sortMode)}", primary, onClick = {
                 onSortChange(SortMode.entries[(sortMode.ordinal + 1) % SortMode.entries.size])
-            }
+            })
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 3.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("${entries.size} объектов", color = secondary, style = MaterialTheme.typography.labelSmall)
@@ -860,7 +860,7 @@ private fun iconTint(ext: String): Color = when {
 }
 
 private fun looksLikeText(file: File): Boolean = runCatching {
-    val bytes = file.inputStream().use { it.readNBytes(512) }
+    val bytes = file.inputStream().use { input -> val buffer = ByteArray(512); val count = input.read(buffer); if (count > 0) buffer.copyOf(count) else ByteArray(0) }
     bytes.isNotEmpty() && bytes.none { it == 0.toByte() } && bytes.count { (it.toInt() and 0xFF) < 9 || ((it.toInt() and 0xFF) in 14..31) } < bytes.size / 10
 }.getOrDefault(false)
 
@@ -892,7 +892,7 @@ private fun renderFirstPdfPage(file: File): Bitmap? = runCatching {
 }.getOrNull()
 
 private fun createHexDump(file: File): String = runCatching {
-    val bytes = file.inputStream().use { it.readNBytes(256) }
+    val bytes = file.inputStream().use { input -> val buffer = ByteArray(256); val count = input.read(buffer); if (count > 0) buffer.copyOf(count) else ByteArray(0) }
     buildString {
         for (offset in bytes.indices step 16) {
             append("%08X  ".format(offset))
@@ -915,7 +915,7 @@ private fun fileDetails(file: File): String = buildString {
     appendLine(file.absolutePath)
     appendLine(if (file.isDirectory) "Папка" else "Файл")
     if (file.isFile) appendLine("Размер: ${readableSize(file.length())}")
-    appendLine("Изменён: ${java.text.SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault()).format(file.lastModified())}")
+    appendLine("Изменён: ${java.text.SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault()).format(java.util.Date(file.lastModified()))}")
     append("Чтение: ${if (file.canRead()) "доступно" else "нет доступа"} · Запись: ${if (file.canWrite()) "доступна" else "нет доступа"}")
 }
 
