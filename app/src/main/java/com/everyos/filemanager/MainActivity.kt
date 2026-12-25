@@ -29,6 +29,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.core.view.WindowCompat
 import io.github.neoruaa.glasmio.core.GlasmioTheme
 import io.github.neoruaa.glasmio.glass.GlasmioBackdropHost
+import io.github.neoruaa.glasmio.glass.GlassSurface
 import io.github.neoruaa.glasmio.icons.SfIcon
 import io.github.neoruaa.glasmio.icons.SfSymbol
 import io.github.neoruaa.glasmio.ui.GlasmioEditableText
@@ -377,9 +378,8 @@ private fun EditorScreen(
         }
         Text(file.absolutePath, color = secondary, style = MaterialTheme.typography.labelSmall, maxLines = 1)
         Spacer(Modifier.height(10.dp))
-        Surface(
+        GlassSurface(
             modifier = Modifier.fillMaxSize().padding(bottom = 12.dp),
-            color = card,
             shape = RoundedCornerShape(22.dp),
         ) {
             GlasmioEditableText(
@@ -410,16 +410,15 @@ private fun InputDialog(
     confirmLabel: String = "Создать",
 ) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(
+        GlassSurface(
             Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-            color = card,
             shape = RoundedCornerShape(26.dp),
         ) {
             Column(Modifier.padding(20.dp)) {
                 Text(title, color = primary, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                 if (hint.isNotEmpty()) {
                     Spacer(Modifier.height(14.dp))
-                    Surface(color = if (card == DarkCard) Color(0xFF2C2C2E) else Color(0xFFF2F1F6), shape = RoundedCornerShape(14.dp)) {
+                    GlassSurface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
                         GlasmioEditableText(
                             value = value,
                             onValueChange = onValueChange,
@@ -451,13 +450,11 @@ private fun ActionPill(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier.background(card, RoundedCornerShape(16.dp)).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center,
-    ) {
-        SfIcon(icon, null, tint = Accent, size = 17.dp)
-        Text(label, color = primary, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(start = 7.dp))
+    GlassSurface(modifier = modifier.clickable(onClick = onClick), shape = RoundedCornerShape(16.dp)) {
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+            SfIcon(icon, null, tint = Accent, size = 17.dp)
+            Text(label, color = primary, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(start = 7.dp))
+        }
     }
 }
 
@@ -471,7 +468,7 @@ private fun ActionIcon(icon: String, description: String, tint: Color, onClick: 
 @Composable
 private fun SimpleInfoPage(title: String, subtitle: String, card: Color, primary: Color, secondary: Color) {
     Column(Modifier.fillMaxWidth().padding(16.dp)) {
-        Surface(color = card, shape = RoundedCornerShape(22.dp)) {
+        GlassSurface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp)) {
             Column(Modifier.fillMaxWidth().padding(18.dp)) {
                 Text(title, color = primary, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Text(subtitle, color = secondary, modifier = Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium)
