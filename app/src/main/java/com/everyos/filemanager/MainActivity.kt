@@ -14,7 +14,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -292,16 +291,17 @@ private fun FileBrowser(
     onRefresh: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-        Row(
-            Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 10.dp)
-                .background(card, RoundedCornerShape(22.dp)).padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        GlassSurface(
+            modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 10.dp),
+            shape = RoundedCornerShape(22.dp),
         ) {
-            Column(Modifier.weight(1f)) {
-                Text("Текущая папка", color = secondary, style = MaterialTheme.typography.labelMedium)
-                Text(currentDir.absolutePath, color = primary, style = MaterialTheme.typography.bodyMedium, maxLines = 2)
+            Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Текущая папка", color = secondary, style = MaterialTheme.typography.labelMedium)
+                    Text(currentDir.absolutePath, color = primary, style = MaterialTheme.typography.bodyMedium, maxLines = 2)
+                }
+                ActionIcon("arrow.clockwise", "Обновить", primary, onRefresh)
             }
-            ActionIcon("arrow.clockwise", "Обновить", primary, onRefresh)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             ActionPill("Создать файл", "doc.badge.plus", card, primary, onCreateFile, Modifier.weight(1f))
@@ -323,12 +323,15 @@ private fun FileBrowser(
             contentPadding = PaddingValues(top = 4.dp, bottom = 18.dp),
         ) {
             items(entries, key = { it.absolutePath }) { file ->
-                Row(
-                    Modifier.fillMaxWidth().background(card, RoundedCornerShape(18.dp))
-                        .clickable { if (file.isDirectory) onOpenDirectory(file) else onOpenFile(file) }
-                        .padding(horizontal = 14.dp, vertical = 13.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                GlassSurface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    onClick = { if (file.isDirectory) onOpenDirectory(file) else onOpenFile(file) },
                 ) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 13.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                     SfIcon(
                         systemName = if (file.isDirectory) "folder.fill" else "doc",
                         contentDescription = null,
@@ -345,6 +348,7 @@ private fun FileBrowser(
                     }
                     if (!file.canRead()) Text("Нет доступа", color = Color(0xFFFF6961), style = MaterialTheme.typography.labelSmall)
                     else SfIcon("chevron.right", null, tint = secondary, size = 13.dp)
+                    }
                 }
             }
             if (entries.isEmpty()) item {
